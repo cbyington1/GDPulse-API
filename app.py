@@ -87,11 +87,16 @@ def get_all_models_results(country: str, model_type: str):
     models_data = _results_cache.get(country, {}).get(model_type)
     if not models_data:
         raise HTTPException(status_code=404, detail=f"No results for {country}/{model_type}")
+    best = _pick_best_model(models_data)
+    models_list = []
+    for name, info in models_data.items():
+        models_list.append({"model_name": name, **info})
+    models_list.sort(key=lambda m: m.get("test_rmse", float("inf")))
     return {
         "country": country,
         "model_type": model_type,
-        "best_model": _pick_best_model(models_data),
-        "models": models_data,
+        "best_model": best,
+        "models": models_list,
     }
 
 @app.post("/predict")
